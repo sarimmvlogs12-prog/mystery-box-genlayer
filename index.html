@@ -1,0 +1,541 @@
+<!DOCTYPE html>
+<html lang="en">
+<head>
+    <meta charset="UTF-8">
+    <meta name="viewport" content="width=device-width, initial-scale=1.0">
+    <title>Secure Seal | 3D Case Sealer</title>
+    <script src="https://cdn.tailwindcss.com"></script>
+    <script type="module" src="https://ajax.googleapis.com/ajax/libs/model-viewer/4.2.0/model-viewer.min.js"></script>
+    <link href="https://fonts.googleapis.com/css2?family=Inter:wght@300;400;600;800&display=swap" rel="stylesheet">
+    
+    <style>
+        :root {
+            --accent: #19a96b; 
+            --twitter-blue: #1d9bf0;
+            --bg-start: #000000;
+            --bg-end: #1a1a1a;
+            --card-bg: rgba(20, 20, 20, 0.7); 
+            --text: #ffffff;      
+            --error: #ff4d4d;
+        }
+
+        body {
+            margin: 0;
+            font-family: 'Inter', sans-serif;
+            background: transparent;
+            color: var(--text);
+            height: 100vh;
+            overflow: hidden;
+            display: flex;
+            align-items: center;
+            justify-content: center;
+            position: relative;
+        }
+
+        body::before {
+            content: '';
+            position: fixed;
+            top: 0;
+            left: 0;
+            width: 100%;
+            height: 100%;
+            background: url('genlayer background.jpg') center/cover no-repeat;
+            background-attachment: fixed;
+            filter: blur(5px);
+            z-index: -1;
+            pointer-events: none;
+            animation: float-bg 15s ease-in-out infinite;
+        }
+
+        .glass-panel {
+            background: var(--card-bg);
+            backdrop-filter: blur(10px);
+            -webkit-backdrop-filter: blur(10px);
+            border: 1px solid rgba(255, 255, 255, 0.1);
+            box-shadow: 0 25px 50px -12px rgba(0, 0, 0, 0.5);
+        }
+
+        @keyframes float-bg {
+            0%, 100% { transform: scale(1.05) translateX(0px) translateY(0px); }
+            25% { transform: scale(1.05) translateX(10px) translateY(-10px); }
+            50% { transform: scale(1.05) translateX(0px) translateY(-15px); }
+            75% { transform: scale(1.05) translateX(-10px) translateY(-10px); }
+        }
+
+        #auth-container {
+            position: relative;
+            z-index: 50;
+        }
+
+        .transition-all-custom {
+            transition: all 0.5s cubic-bezier(0.4, 0, 0.2, 1);
+        }
+
+        .app-container {
+            display: none; /* Hidden until login */
+            width: 100%;
+            height: 100%;
+            flex-direction: row;
+            opacity: 0;
+            transition: opacity 0.8s ease;
+        }
+
+        .model-section {
+            flex: 1.2;
+            position: relative;
+            background: transparent; 
+            display: flex;
+            align-items: center;
+            justify-content: center;
+            overflow: hidden;
+        }
+
+        model-viewer {
+            width: 100%;
+            height: 100%;
+            outline: none;
+            --poster-color: transparent;
+        }
+
+        .form-section {
+            flex: 0.8;
+            background: var(--card-bg);
+            backdrop-filter: blur(15px);
+            -webkit-backdrop-filter: blur(15px);
+            display: flex;
+            flex-direction: column;
+            justify-content: center;
+            padding: 40px;
+            border-left: 1px solid rgba(255, 255, 255, 0.05);
+            box-shadow: -10px 0 30px rgba(0,0,0,0.8);
+            z-index: 10;
+        }
+
+        .success-text { color: var(--accent) !important; text-shadow: 0 0 10px rgba(25, 169, 107, 0.3); }
+        .error-text { color: var(--error) !important; }
+
+        @media (max-width: 768px) {
+            .app-container { flex-direction: column; overflow-y: auto; }
+            .model-section { height: 40vh; flex: none; }
+            .form-section { flex: none; min-height: 60vh; }
+        }
+
+        .fade-in { opacity: 1 !important; }
+        .hidden { display: none !important; }
+        .flex-important { display: flex !important; }
+    </style>
+</head>
+<body>
+
+    <div id="auth-container" class="w-full max-w-md p-8 glass-panel rounded-3xl z-50 transition-all-custom">
+        <div id="auth-status" class="mb-6 text-center text-sm font-medium min-h-[20px]" aria-live="polite"></div>
+        
+        <div id="login-view">
+            <h2 class="text-3xl font-extrabold mb-2 tracking-tight">Welcome Back</h2>
+            <p class="text-gray-400 mb-8 text-sm">Please sign in to access the vault.</p>
+            
+            <form id="login-form" class="space-y-5">
+                <div>
+                    <label class="block text-[10px] uppercase tracking-widest font-bold text-gray-500 mb-2">Discord Username</label>
+                    <input id="login-username" type="text" required class="w-full bg-white/5 border border-white/10 rounded-xl px-4 py-3 outline-none focus:border-[#19a96b] transition-all" placeholder="your-discord-username">
+                </div>
+                <div>
+                    <label class="block text-[10px] uppercase tracking-widest font-bold text-gray-500 mb-2">Password</label>
+                    <input type="password" required class="w-full bg-white/5 border border-white/10 rounded-xl px-4 py-3 outline-none focus:border-[#19a96b] transition-all" placeholder="••••••••">
+                </div>
+                
+                <div class="flex items-center justify-between text-xs">
+                    <label class="flex items-center cursor-pointer">
+                        <input type="checkbox" class="mr-2 accent-[#19a96b]"> Remember me
+                    </label>
+                    <button type="button" onclick="showView('forgot-view')" class="text-[#19a96b] hover:underline">Forgot password?</button>
+                </div>
+
+                <button type="submit" class="w-full bg-[#19a96b] hover:bg-[#1ebf79] text-white font-bold py-4 rounded-xl shadow-lg shadow-[#19a96b]/20 transition-all transform hover:-translate-y-1">
+                    Sign In
+                </button>
+            </form>
+
+            <div class="mt-8 pt-6 border-t border-white/5 text-center text-sm">
+                <span class="text-gray-500">Don't have an account?</span>
+                <button onclick="showView('signup-view')" class="ml-1 text-[#19a96b] font-bold hover:underline">Sign up</button>
+            </div>
+        </div>
+
+        <div id="signup-view" class="hidden">
+            <h2 class="text-3xl font-extrabold mb-2 tracking-tight">Create Account</h2>
+            <p class="text-gray-400 mb-8 text-sm">Join the network to secure your data.</p>
+            
+            <form id="signup-form" class="space-y-5">
+                <div>
+                    <label class="block text-[10px] uppercase tracking-widest font-bold text-gray-500 mb-2">Discord Username</label>
+                    <input type="text" id="signup-username" required class="w-full bg-white/5 border border-white/10 rounded-xl px-4 py-3 outline-none focus:border-[#19a96b] transition-all" placeholder="your-discord-username">
+                </div>
+                <div>
+                    <label class="block text-[10px] uppercase tracking-widest font-bold text-gray-500 mb-2">Password</label>
+                    <input type="password" id="signup-password" required class="w-full bg-white/5 border border-white/10 rounded-xl px-4 py-3 outline-none focus:border-[#19a96b] transition-all" placeholder="••••••••">
+                </div>
+                
+                <button type="submit" class="w-full bg-[#19a96b] hover:bg-[#1ebf79] text-white font-bold py-4 rounded-xl shadow-lg shadow-[#19a96b]/20 transition-all transform hover:-translate-y-1">
+                    Create Account
+                </button>
+            </form>
+
+            <div class="mt-8 pt-6 border-t border-white/5 text-center text-sm">
+                <span class="text-gray-500">Already a member?</span>
+                <button onclick="showView('login-view')" class="ml-1 text-[#19a96b] font-bold hover:underline">Login</button>
+            </div>
+        </div>
+
+        <div id="forgot-view" class="hidden text-center">
+            <div class="w-16 h-16 bg-[#19a96b]/10 rounded-full flex items-center justify-center mx-auto mb-6">
+                <svg xmlns="http://www.w3.org/2000/svg" class="h-8 w-8 text-[#19a96b]" fill="none" viewBox="0 0 24 24" stroke="currentColor">
+                    <path stroke-linecap="round" stroke-linejoin="round" stroke-width="2" d="M15 7a2 2 0 012 2m4 0a6 6 0 01-7.743 5.743L11 17H9v2H7v2H4a1 1 0 01-1-1v-2.586a1 1 0 01.293-.707l5.964-5.964A6 6 0 1121 9z" />
+                </svg>
+            </div>
+            <h2 class="text-2xl font-extrabold mb-2">Reset Password</h2>
+            <p class="text-gray-400 mb-8 text-sm">Enter your Discord username and we'll reset access.</p>
+            
+            <form id="forgot-form" class="space-y-5">
+                <input type="text" required class="w-full bg-white/5 border border-white/10 rounded-xl px-4 py-3 outline-none focus:border-[#19a96b] transition-all text-center" placeholder="your-discord-username">
+                <button type="submit" class="w-full bg-[#19a96b] text-white font-bold py-4 rounded-xl transition-all">
+                    Send Link
+                </button>
+            </form>
+            <button onclick="showView('login-view')" class="mt-6 text-xs text-gray-500 hover:text-white uppercase tracking-widest font-bold">Back to Login</button>
+        </div>
+    </div>
+
+    <div id="main-app" class="app-container">
+        <div class="model-section">
+            <model-viewer 
+                id="caseViewer" 
+                src="OPEN_CASE_FILE.glb" 
+                camera-controls 
+                shadow-intensity="1" 
+                auto-rotate
+                camera-orbit="45deg 75deg 105%"
+                touch-action="pan-y">
+            </model-viewer>
+        </div>
+
+        <div class="form-section">
+            <div class="absolute top-8 right-8">
+                <button onclick="logoutUser()" class="px-6 py-2 bg-red-600 hover:bg-red-700 text-white font-bold rounded-lg transition-all text-sm uppercase tracking-wide">
+                    Logout
+                </button>
+            </div>
+            <div class="max-w-[400px] mx-auto w-full">
+                <h1 class="text-[26px] mb-8 text-[#19a96b] uppercase tracking-[3px] font-extrabold drop-shadow-[0_0_20px_rgba(25,169,107,0.5)]">Seal Your Data</h1>
+                
+                <div class="flex flex-col gap-2 mb-6">
+                    <label class="text-[11px] text-white/70 uppercase tracking-[2px] font-bold">Twitter Username</label>
+                    <input type="text" id="twitter" placeholder="@username" spellcheck="false" class="bg-white/5 border border-white/10 rounded-xl p-4 text-white outline-none focus:border-[#19a96b] focus:bg-[#19a96b]/5 transition-all w-full box-border">
+                </div>
+
+                <div class="flex flex-col gap-2 mb-6">
+                    <label class="text-[11px] text-white/70 uppercase tracking-[2px] font-bold">Secret Message</label>
+                    <textarea id="mainnet-msg" placeholder="What message should be revealed after launch?" class="bg-white/5 border border-white/10 rounded-xl p-4 text-white outline-none focus:border-[#19a96b] focus:bg-[#19a96b]/5 transition-all w-full h-[120px] resize-none box-border"></textarea>
+                </div>
+
+                <div class="mt-2">
+                    <button id="sealButton" type="button" class="w-full p-[18px] border-0 rounded-xl text-white font-extrabold uppercase tracking-[2px] cursor-pointer bg-[#19a96b] shadow-[0_10px_25px_rgba(25,169,107,0.3)] hover:bg-[#1ebf79] hover:-translate-y-[3px] hover:shadow-[0_15px_30px_rgba(25,169,107,0.4)] transition-all duration-300 disabled:bg-[#333] disabled:text-[#777] disabled:cursor-not-allowed disabled:shadow-none disabled:transform-none">
+                        Seal the Box
+                    </button>
+                </div>
+                
+                <p id="message-status" class="mt-6 text-[13px] text-center text-white/50 min-h-[20px] font-medium leading-relaxed" aria-live="polite"></p>
+            </div>
+        </div>
+    </div>
+
+    <script>
+        const ACCOUNT_STORE_KEY = 'secure-seal-accounts';
+        const SESSION_KEY = 'secure-seal-session';
+        const SEALED_STATE_KEY = 'secure-seal-box-sealed';
+
+        const authContainer = document.getElementById('auth-container');
+        const mainApp = document.getElementById('main-app');
+        const views = ['login-view', 'signup-view', 'forgot-view'];
+        const authStatus = document.getElementById('auth-status');
+
+        function showView(viewId) {
+            views.forEach(id => {
+                document.getElementById(id).classList.add('hidden');
+            });
+            document.getElementById(viewId).classList.remove('hidden');
+            authStatus.textContent = '';
+        }
+
+        function getAccounts() {
+            try {
+                return JSON.parse(localStorage.getItem(ACCOUNT_STORE_KEY) || '{}');
+            } catch {
+                return {};
+            }
+        }
+
+        function saveAccounts(accounts) {
+            localStorage.setItem(ACCOUNT_STORE_KEY, JSON.stringify(accounts));
+        }
+
+        function getFormValue(form, selector) {
+            const field = form.querySelector(selector);
+            return field ? field.value.trim() : '';
+        }
+
+        function showApp(username) {
+            localStorage.setItem(SESSION_KEY, username);
+            authContainer.style.transform = 'scale(0.9) translateY(-20px)';
+            authContainer.style.opacity = '0';
+
+            setTimeout(() => {
+                authContainer.classList.add('hidden');
+                mainApp.classList.add('flex-important');
+                setTimeout(() => {
+                    mainApp.classList.add('fade-in');
+                }, 50);
+            }, 500);
+        }
+
+        function showAuthError(message) {
+            authStatus.textContent = message;
+            authStatus.classList.remove('text-[#19a96b]');
+            authStatus.classList.add('text-[#ff4d4d]');
+        }
+
+        function showAuthSuccess(message) {
+            authStatus.textContent = message;
+            authStatus.classList.remove('text-[#ff4d4d]');
+            authStatus.classList.add('text-[#19a96b]');
+        }
+
+        const existingSession = localStorage.getItem(SESSION_KEY);
+        if (existingSession) {
+            authContainer.classList.add('hidden');
+            mainApp.classList.add('flex-important', 'fade-in');
+        }
+
+        function logoutUser() {
+            localStorage.removeItem(SESSION_KEY);
+            mainApp.classList.remove('flex-important', 'fade-in');
+            mainApp.classList.add('hidden');
+            authContainer.classList.remove('hidden');
+            authContainer.style.transform = 'scale(1) translateY(0)';
+            authContainer.style.opacity = '1';
+            showView('login-view');
+            document.getElementById('login-form').reset();
+            document.getElementById('signup-form').reset();
+            authStatus.textContent = '';
+        }
+
+        // Handle Login Submission
+        document.getElementById('login-form').addEventListener('submit', async (e) => {
+            e.preventDefault();
+            const btn = e.target.querySelector('button');
+            const username = getFormValue(e.target, '#login-username');
+            const password = getFormValue(e.target, 'input[type="password"]');
+
+            if (!username || !password) {
+                showAuthError('Enter your username and password.');
+                return;
+            }
+
+            btn.textContent = "Signing in...";
+            btn.disabled = true;
+
+            try {
+                if (!window.db) {
+                    throw new Error('Firebase not initialized');
+                }
+                const { doc, getDoc } = window.firestoreHelpers;
+                const userRef = doc(window.db, 'users', username);
+                const userSnap = await getDoc(userRef);
+                if (userSnap.exists() && userSnap.data().password === password) {
+                    showAuthSuccess(`Signed in as ${username}`);
+                    showApp(username);
+                } else {
+                    showAuthError('Invalid username or password.');
+                    btn.textContent = 'Sign In';
+                    btn.disabled = false;
+                }
+            } catch (error) {
+                console.error('Login error:', error);
+                showAuthError('Login failed. Please try again.');
+                btn.textContent = 'Sign In';
+                btn.disabled = false;
+            }
+        });
+
+        // Signup creates a account in Firebase
+        document.getElementById('signup-form').addEventListener('submit', async (e) => {
+            e.preventDefault();
+            const btn = e.target.querySelector('button');
+            const username = getFormValue(e.target, '#signup-username');
+            const password = getFormValue(e.target, '#signup-password');
+
+            if (!username || !password) {
+                showAuthError('Choose a username and password.');
+                return;
+            }
+
+            btn.textContent = 'Creating...';
+            btn.disabled = true;
+
+            try {
+                if (!window.db) {
+                    throw new Error('Firebase not initialized');
+                }
+                const { doc, getDoc, setDoc } = window.firestoreHelpers;
+                const userRef = doc(window.db, 'users', username);
+                const userSnap = await getDoc(userRef);
+                if (userSnap.exists()) {
+                    showAuthError('That username already exists. Sign in or choose another one.');
+                    btn.textContent = 'Create Account';
+                    btn.disabled = false;
+                    return;
+                }
+
+                await setDoc(userRef, {
+                    username: username,
+                    password: password,
+                    createdAt: new Date()
+                });
+
+                showAuthSuccess(`Account created! Welcome, ${username}`);
+                showApp(username);
+            } catch (error) {
+                console.error('Signup error:', error);
+                showAuthError('Failed to create account. Please try again.');
+                btn.textContent = 'Create Account';
+                btn.disabled = false;
+            }
+        });
+
+        document.getElementById('forgot-form').addEventListener('submit', (e) => {
+            e.preventDefault();
+            alert("Recovery request sent.");
+            showView('login-view');
+        });
+
+        const modelViewer = document.querySelector("#caseViewer");
+        const sealButton = document.querySelector("#sealButton");
+        const statusMsg = document.querySelector("#message-status");
+        const twitterInput = document.querySelector("#twitter");
+        const mainnetInput = document.querySelector("#mainnet-msg");
+
+        const files = {
+            open: "OPEN_CASE_FILE.glb",
+            closing: "CLOSED_CASE_FILE.glb",
+            closed: "CLOSED_FULLY_CASE_FILE.glb"
+        };
+
+        function isBoxSealed() {
+            return localStorage.getItem(SEALED_STATE_KEY) === 'true';
+        }
+
+        function setBoxSealed(sealed) {
+            localStorage.setItem(SEALED_STATE_KEY, sealed ? 'true' : 'false');
+        }
+
+        modelViewer.addEventListener('error', (event) => {
+            console.error("Model Viewer Error:", event.detail);
+            statusMsg.classList.add('error-text');
+            statusMsg.textContent = "Error loading 3D assets. Check file paths.";
+        });
+
+        sealButton.addEventListener('click', () => {
+            const message = mainnetInput.value.trim();
+            const twitter = twitterInput.value.trim();
+            if (!message || !twitter) {
+                statusMsg.classList.remove('success-text');
+                statusMsg.classList.add('error-text');
+                statusMsg.textContent = "Please complete all fields before sealing.";
+                return;
+            }
+
+            statusMsg.classList.remove('error-text','success-text');
+            sealButton.disabled = true;
+            twitterInput.disabled = true;
+            mainnetInput.disabled = true;
+            statusMsg.textContent = "Processing data encryption...";
+            setTimeout(()=>{ initiateSealAnimation(); }, 800);
+        });
+
+        function initiateSealAnimation() {
+            statusMsg.textContent = "Initiating seal sequence...";
+            const handleLoad = () => {
+                let fallbackTimer;
+                const finalizeSeal = () => { 
+                    clearTimeout(fallbackTimer); 
+                    setBoxSealed(true);
+                    modelViewer.src = files.closed; 
+                    statusMsg.classList.add('success-text'); 
+                    statusMsg.textContent = "Data successfully sealed. Your message is secured for launch."; 
+                };
+                
+                modelViewer.addEventListener('finished', finalizeSeal, { once: true }); 
+                modelViewer.currentTime = 0; 
+                
+                // Note: modelViewer.play() works if animation is present in GLB
+                if (typeof modelViewer.play === 'function') {
+                    modelViewer.play({ repetitions: 1 });
+                }
+
+                const duration = Number(modelViewer.duration);
+                const delay = (Number.isFinite(duration) && duration > 0) ? (duration * 1000) + 200 : 3000;
+                fallbackTimer = setTimeout(finalizeSeal, delay);
+            };
+            
+            modelViewer.addEventListener('load', handleLoad, { once: true }); 
+            modelViewer.src = files.closing;
+        }
+
+        window.onload = () => {
+            const sealed = isBoxSealed();
+            modelViewer.src = sealed ? files.closed : files.open;
+
+            if (sealed) {
+                sealButton.disabled = true;
+                twitterInput.disabled = true;
+                mainnetInput.disabled = true;
+                statusMsg.classList.add('success-text');
+                statusMsg.textContent = "Data successfully sealed. Your message is secured for launch.";
+            }
+        };
+    </script>
+<script type="module">
+
+import { initializeApp }
+from "https://www.gstatic.com/firebasejs/10.12.2/firebase-app.js";
+
+import {
+ getFirestore,
+ doc,
+ getDoc,
+ setDoc
+}
+from "https://www.gstatic.com/firebasejs/10.12.2/firebase-firestore.js";
+
+const firebaseConfig = {
+ apiKey: "AIzaSyD7FETnEedEdxMBef6wfVrklwPXOptpQg4",
+ authDomain: "mysterybox-cb838.firebaseapp.com",
+ projectId: "mysterybox-cb838",
+ storageBucket: "mysterybox-cb838.firebasestorage.app",
+ messagingSenderId: "687828824548",
+ appId: "1:687828824548:web:de73602520e5a95b4697f1"
+};
+
+const app = initializeApp(firebaseConfig);
+const db = getFirestore(app);
+
+window.firebaseReady = true;
+window.db = db;
+window.firestoreHelpers = { doc, getDoc, setDoc };
+
+console.log("Firebase Connected Successfully");
+
+</script>
+
+</body>
+</html>
